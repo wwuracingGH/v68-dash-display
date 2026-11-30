@@ -1,0 +1,103 @@
+#include "../screens.h"
+
+#include <math.h>
+#include <stdio.h>
+#include "raylib.h"
+#include "raymath.h"
+
+#include "screens/common.h"
+#include "../car_state.h"
+
+Vector3 position = { -10.0f, 0.0f, 0.0f };
+Vector3 rot_vec = { 0.0f, 1.0f, 0.0f };
+
+int has_loaded_model;
+Model car_model;
+
+const Vector3 pos_offscreen = { 10.0f, 15.0f, 0.0f };
+const Vector3 pos_right     = { 10.0f, -0.5f, 0.0f };
+const Vector3 pos_left      = { -10.0f,-0.5f, 0.0f };
+const Vector3 pos_offscreen2 = { 30.0f,-0.5f, 0.0f };
+
+float rot_angle = 0.0f;
+const float rot_speed = 180.0f;
+const float car_scale = 1.8f;
+
+extern int current_screen;
+
+float beginning_anim = 2.5f;
+float load_end_anim = 1.5f;
+
+float easeOutElastic(float);
+float easeInQuart(float);
+float easeInOutQuart(float);
+
+float easeOutElastic(float x) {
+    const float c1 = 1.70158;
+    const float c3 = c1 + 1.0f;
+
+    return 1.0f + (c3 * (x - 1.0f) * (x - 1.0f) * (x - 1.0f)) + (c1 * (x - 1.0f) * (x - 1.0f));
+}
+
+float easeInOutQuart(float x) {
+    return x < 0.5f ? 8.0f * x * x * x * x : 1.0f - pow(-2.0f * x + 2.0f, 4.0f) / 2.0f;
+}
+
+float easeInQuart(float x) {
+    return x * x * x * x;
+}
+
+Texture2D splash = {};
+
+void DrawLoadingScreen() {
+    Color bg = (Color){200, 195, 190, 255};
+    float end_anim_val = easeInQuart(Clamp(1.0f - load_end_anim, 0.0f, 1.0f));
+    DrawRectangle(end_anim_val * 1500, 0,  GetScreenWidth() * (1.0f - end_anim_val), GetScreenHeight(), bg);
+
+    rot_angle += rot_speed * GetFrameTime();
+    if (rot_angle > 360) rot_angle -= 360;
+
+    if (!has_loaded_model) {
+        car_model = LoadModel("model/car.obj");
+        splash = LoadTexture("model/splash.png");
+        has_loaded_model = 1;
+        beginning_anim += GetFrameTime();
+    }
+
+    if (IsKeyDown(KEY_DOWN)) {
+        beginning_anim = 0.0f;
+        load_end_anim = 1.0f;
+    }
+
+    if (beginning_anim > 1.0f) {
+        position = Vector3Lerp(pos_offscreen, pos_right, easeOutElastic(2.0f - beginning_anim));
+        beginning_anim -= GetFrameTime() * 2.0f;
+    } else if (beginning_anim > 0.0f) {
+        position = Vector3Lerp(pos_left, pos_right, easeInOutQuart(beginning_anim));
+        beginning_anim -= GetFrameTime();
+    } else {
+        position = Vector3Lerp(pos_left, pos_offscreen2, easeInQuart(Clamp(1.0f - load_end_anim, 0.0f, 1.0f)));
+    }
+
+    const Vector3 car_scale_3 = (Vector3){ car_scale, car_scale, car_scale };
+
+    if (load_end_anim > 0.15f) {
+        Vector2 pos = {end_anim_val * 1500, 0};
+        Rectangle cutout = {end_anim_val * 1500, 0, (1.0f - end_anim_val) * 1500, GetScreenHeight()};
+        DrawTextureRec(splash, cutout, pos, WHITE);
+    }
+
+    if (load_end_anim > 1.0f) {
+        DrawRectangle(500, 0, easeInOutQuart(Clamp(beginning_anim, 0.0f, 1.0f)) * 900, GetScreenHeight(), bg);
+    } else if (load_end_anim > 0.0f) {
+        DrawRectangle(end_anim_val * 1500, 0, 500, GetScreenHeight(), bg);
+        load_end_anim -= GetFrameTime() * 1.0f;
+    } else {
+        current_screen = 0;
+    }
+
+    BeginMode3D(camera);
+        DrawModelEx(car_model, position, rot_vec, rot_angle, car_scale_3, WHITE);
+    EndMode3D();
+}
+

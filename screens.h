@@ -8,12 +8,16 @@
 extern "C" {            // Prevents name mangling of functions
 #endif
 
-#define SCREEN_WIDTH  800
-#define SCREEN_HEIGHT 300
+#include "raylib.h"
+
+#define SCREEN_WIDTH  1280
+#define SCREEN_HEIGHT  480
 
 extern Font font;
 extern Font errfont;
+extern Camera camera;
 
+void DrawLoadingScreen();
 void DrawDefaultScreen();
 void DrawBrakeTestScreen();
 
@@ -21,4 +25,4 @@ void DrawBrakeTestScreen();
 }
 #endif
 
-#endif // SCREENS_H
+#endif  /* SCREENS_H */

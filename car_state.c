@@ -1,11 +1,11 @@
-#include "can_interface.h"
-#include "stdint.h"
-#include "v68-vsw-definitions/legacyCanDefinitions.h"
-#include "raylib.h"
-#include <stdio.h>
-#include "math.h"
-#include <string.h>
 #include "car_state.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
+#include "raylib.h"
+#include "can_interface.h"
+#include "v68-vsw-definitions/legacyCanDefinitions.h"
 
 static int battery = 99;
 static int vcu_state = 0;

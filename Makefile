@@ -34,7 +34,8 @@ PROJECT_VERSION       ?= 1.0
 PROJECT_BUILD_PATH    ?= .
 PROJECT_SOURCE_FILES  ?= \
     main.c \
-    screens/default_screen.c \
+    screens/loadscreen.c \
+	screens/default_screen.c \
     screens/brake_test.c \
     screens/common.c \
     can_interface.c \

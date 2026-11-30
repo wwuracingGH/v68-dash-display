@@ -31,8 +31,7 @@
 #include "common.h"
 
 // Title Screen Draw logic
-void DrawDefaultScreen()
-{
+void DrawDefaultScreen() {
     static unsigned char scroll = 0;
     if (IsKeyDown(KEY_DOWN)) scroll++;
 
@@ -62,7 +61,7 @@ void DrawDefaultScreen()
     DrawTextEx(font, "Battery", pos, font.baseSize*0.2f, 4, WHITE);
     const Vector2 pos2 = { xstart3, ystart3 };
     char batstr[10];
-    sprintf(batstr, "%02d", battery);
+    snprintf(batstr, sizeof(batstr), "%02d", battery);
 
     DrawTextEx(font, batstr, pos2, font.baseSize * 1.0f, 4, battery > 15 ? WHITE : RED);
 
@@ -71,19 +70,19 @@ void DrawDefaultScreen()
 
     DrawTextEx(font, "Best Time", (Vector2){ xstart1, ystart2 }, font.baseSize*0.2f, 4, WHITE);
     printTime(bestlap, (Vector2){ xstart1, ystart1 }, font.baseSize*0.5f, 0);
-    
+
     if (elapsedlaptime < time_to_blink_delta) {
         DrawTextEx(font, "Last Delta", (Vector2){ xstart1, ystart5 }, font.baseSize*0.2f, 4, WHITE);
         if ((int)(elapsedlaptime / delta_blink_period) % 2)
             printTime(CST_GetDeltaTime(), (Vector2){ xstart1, ystart6 }, font.baseSize*0.5f, 1);
     } else {
         DrawTextEx(font, "Current Time", (Vector2){ xstart1, ystart5}, font.baseSize*0.2f, 4, WHITE);
-        printTime(elapsedlaptime, (Vector2){ xstart1, 352}, font.baseSize*0.5f, 0);
+        printTime(elapsedlaptime, (Vector2){ xstart1, ystart6 }, font.baseSize*0.5f, 0);
     }
 
     DrawTextEx(font, "Lap", (Vector2){xstart2, ystart2}, font.baseSize*0.2f, 4, WHITE);
     char lapstr[10];
-    sprintf(lapstr, "%02d", CST_GetLaps());
+    snprintf(lapstr, sizeof(lapstr), "%02d", CST_GetLaps());
     DrawTextEx(font, lapstr, (Vector2){xstart2, ystart1}, font.baseSize*0.5f, 4, WHITE);
 
     printErrors(CST_GetMCFaults(), CST_GetBMSFaults(), CST_GetVCUFaults(), CST_GetVCUPlausabilityLatch(), scroll);
