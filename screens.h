@@ -16,10 +16,15 @@ extern "C" {            // Prevents name mangling of functions
 extern Font font;
 extern Font errfont;
 extern Camera camera;
+extern Shader shader;
 
-void DrawLoadingScreen();
-void DrawDefaultScreen();
-void DrawBrakeTestScreen();
+void DrawLoadingScreen(void);
+void DrawDefaultScreen(void);
+void DrawBrakeTestScreen(void);
+
+void StartLoadingEndAnim(void);
+int LoadingFinished(void);
+int LoadingAnimFinished(void);
 
 #ifdef __cplusplus
 }

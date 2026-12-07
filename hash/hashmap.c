@@ -101,7 +101,7 @@ void hashPair_dump(hashPair_t* pair){
 }
 
 void hashMap_init(hashMap_t* hashMap){
-    hashMap->size = 16;
+    hashMap->size = 197; /* random prime */
     hashMap->items = 0;
     hashMap->arr = (hashPair_t**)malloc(sizeof(hashPair_t*) * hashMap->size);
 

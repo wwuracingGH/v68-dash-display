@@ -4,6 +4,7 @@
 
 void construct_blacklist(void);
 void settimeandstartlogging(struct can_frame);
+int istimeset(void);
 void store_frame(struct can_frame, uint64_t);
 
 #endif

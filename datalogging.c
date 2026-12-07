@@ -77,6 +77,7 @@ void store_frame(struct can_frame msg, uint64_t timestamp) {
  * Constructs the file blacklist
  */
 void construct_blacklist() {
+    hashSet_init(&blacklist);
     FILE* bl = fopen(blacklist_fp, "r");
 
     if (bl == NULL) {
@@ -84,7 +85,6 @@ void construct_blacklist() {
         return;
     }
 
-    hashSet_init(&blacklist);
     char* line = NULL;
     size_t linesize = 1024;
     
@@ -121,4 +121,8 @@ void settimeandstartlogging(struct can_frame c) {
         printf("opening %s\n", filename);
         output = fopen(filename, "wb");
         if (!output) printf("FAILED TO OPEN FILE!\n");
+}
+
+int istimeset() {
+        return output != NULL;
 }

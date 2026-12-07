@@ -44,6 +44,7 @@ PROJECT_SOURCE_FILES  ?= \
     crc/crc16dnp.c \
     datalogging.c \
     car_state.c \
+    loader.c
 
 # raylib library variables
 RAYLIB_PATH           ?= $$HOME/raylib-6.0
@@ -357,7 +358,7 @@ ifeq ($(PLATFORM),PLATFORM_DESKTOP)
 	del *.o *.exe /s
     endif
     ifeq ($(PLATFORM_OS),LINUX)
-	find . -type f -executable -delete
+	find . -type f -executable -delete -not -path "./tests/*"
 	rm -fv *.o
     endif
     ifeq ($(PLATFORM_OS),OSX)
@@ -365,7 +366,7 @@ ifeq ($(PLATFORM),PLATFORM_DESKTOP)
     endif
 endif
 ifeq ($(PLATFORM),PLATFORM_DRM)
-	find . -type f -executable -delete
+	find . -type f -executable -delete -not -path "./tests/*"
 	rm -fv *.o **/*.o
 endif
 ifeq ($(PLATFORM),PLATFORM_WEB)

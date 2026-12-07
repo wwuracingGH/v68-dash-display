@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include "raylib.h"
 #include "raymath.h"
+#include "loader.h"
 
 #include "screens/common.h"
 #include "../car_state.h"
@@ -49,6 +50,18 @@ float easeInQuart(float x) {
 
 Texture2D splash = {};
 
+void DrawLoadingText() {
+    int stage = LoadingStage();
+    const Vector2 pos = { GetScreenWidth() * 0.4f, GetScreenHeight() * 0.5f };
+    DrawTextEx(errfont, LoadingGetMessage(stage), pos, errfont.baseSize*0.65f, 0, WHITE);
+    for (int i = 1; i <= stage; i++) {
+        Vector2 pos2 = { pos.x, pos.y + (GetScreenHeight()/14) * i };
+        char message[100];
+        snprintf(message, 100, "%s Done!", LoadingGetMessage(stage - i));
+        DrawTextEx(errfont, message, pos2, errfont.baseSize*0.65f, 0, GRAY);
+    }
+}
+
 void DrawLoadingScreen() {
     Color bg = (Color){200, 195, 190, 255};
     float end_anim_val = easeInQuart(Clamp(1.0f - load_end_anim, 0.0f, 1.0f));
@@ -60,13 +73,11 @@ void DrawLoadingScreen() {
     if (!has_loaded_model) {
         car_model = LoadModel("model/car.obj");
         splash = LoadTexture("model/splash.png");
+        for (int i = 0; i < car_model.materialCount; i++) {
+            car_model.materials[i].shader = shader;
+        }
         has_loaded_model = 1;
         beginning_anim += GetFrameTime();
-    }
-
-    if (IsKeyDown(KEY_DOWN)) {
-        beginning_anim = 0.0f;
-        load_end_anim = 1.0f;
     }
 
     if (beginning_anim > 1.0f) {
@@ -85,6 +96,7 @@ void DrawLoadingScreen() {
         Vector2 pos = {end_anim_val * 1500, 0};
         Rectangle cutout = {end_anim_val * 1500, 0, (1.0f - end_anim_val) * 1500, GetScreenHeight()};
         DrawTextureRec(splash, cutout, pos, WHITE);
+        DrawLoadingText();
     }
 
     if (load_end_anim > 1.0f) {
@@ -101,3 +113,15 @@ void DrawLoadingScreen() {
     EndMode3D();
 }
 
+void StartLoadingEndAnim(void) {
+    load_end_anim = 1.0f;
+    beginning_anim = 0.0f;
+}
+
+int LoadingFinished(void) {
+    return load_end_anim <= 1.0f;
+}
+
+int LoadingAnimFinished(void) {
+    return load_end_anim <= 0.0f;
+}
