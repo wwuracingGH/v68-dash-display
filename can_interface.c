@@ -49,7 +49,7 @@ void SetupCAN() {
         }
 
         int flags = fcntl(scan, F_GETFL);
-        if (fcntl(scan, F_SETFL, flags | O_ASYNC) < 0) {
+        if (fcntl(scan, F_SETFL, flags | O_ASYNC | O_NONBLOCK) < 0) {
                 perror("fcntl F_SETFL O_ASYNC");
                 close(scan);
                 return;

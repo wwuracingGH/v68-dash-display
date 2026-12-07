@@ -13,17 +13,17 @@
 #include "hash/hashset.h"
 #include "crc/crc16dnp.h"
 
-const char* blacklist_fp = "v68-vsw-definitions/blacklist.txt";
+const char* blacklist_fp = "v68-vsw-definitions/dataloggingblacklist.txt";
 hashSet_t blacklist;
 FILE* output = NULL;
 
 void store_frame(struct can_frame msg, uint64_t timestamp) {
-        if (hashSet_get(&blacklist, (int)msg.can_id))
+        if (hashSet_get(&blacklist, (int)msg.can_id) || !output)
                 return;
         int busnum = 0;
-        int dlc = msg.len8_dlc & 0xF;
+        int dlc = msg.can_dlc & 0xF;
         int extra_bytes = 8 - msg.len;
-        printf("eb: %d\n", extra_bytes);
+        printf("eb: %d, dlc: %d\n", extra_bytes, dlc);
         if ((uint32_t)msg.can_id & 0x1FFFF800) {
                 CST_CANExtID_t canstorage = {
                         CST_HEADER_START_PAT |
@@ -99,6 +99,8 @@ void settimeandstartlogging(struct can_frame c) {
                 return;
 
         uint64_t recievedstamp = *(uint64_t*)c.data;
+        printf("recieved timestamp of %lx\n", recievedstamp);
+
 
         struct timeval toset;
         toset.tv_sec = recievedstamp / 1000000;
@@ -108,12 +110,15 @@ void settimeandstartlogging(struct can_frame c) {
         struct tm *t = localtime(&toset.tv_sec);
 
         char filename[128];
-        sprintf(filename, "/logs/%d-%d-%d_%02d%02d", 
+        sprintf(filename, "/logs/%d-%d-%d_%02d%02d%02d.log", 
                 t->tm_mon + 1, 
                 t->tm_mday, 
                 t->tm_year + 1900, 
                 t->tm_hour, 
-                t->tm_min);
+                t->tm_min,
+                t->tm_sec);
         
+        printf("opening %s\n", filename);
         output = fopen(filename, "wb");
+        if (!output) printf("FAILED TO OPEN FILE!\n");
 }

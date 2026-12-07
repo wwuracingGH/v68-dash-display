@@ -28,7 +28,7 @@ int main(void) {
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(screenWidth, screenHeight, "v68-dash-display");
 
-    camera.position = (Vector3){ 0.0f, 8.0f, 10.0f };  // Camera position
+    camera.position = (Vector3){ 0.0f, 4.0f, 10.0f };  // Camera position
     camera.target = (Vector3){ 0.0f, 1.0f, 0.0f };       // Camera looking at point
     camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };           // Camera up vector (rotation towards target)
     camera.fovy = 12.5f;                                 // Camera field-of-view Y

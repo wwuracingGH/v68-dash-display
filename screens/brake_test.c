@@ -26,7 +26,6 @@
 #define MAX(x,y) ((x > y) ? (x) : (y))
 #define MIN(x,y) ((x < y) ? (x) : (y))
 
-
 Color BAR_OUTLINE_COL = {1, 5, 10, 255};
 
 double meterspsecondtomph(double in) {
@@ -38,16 +37,15 @@ Color wheelcolor(int haspassedspeed, int lock, double wheelspeed) {
 }
 
 // Title Screen Draw logic
-void DrawBrakeTestScreen()
-{
+void DrawBrakeTestScreen() {
     static unsigned char scroll = 0;
     if (IsKeyDown(KEY_DOWN)) scroll++;
-    
+
     static int haspassedspeed = 0; 
     static int wheelsgreen_lock = 0;
     int vcu_state = CST_VCUState();
-    double carspeed = (asin(sin(GetTime())) * INVPI) * 14 + 7; //CST_GetSpeed();
-    Wheelspeeds_Groundspeed wheels = {carspeed, carspeed, carspeed, carspeed}; //CST_GetWheelspeeds();
+    double carspeed = CST_GetSpeed();
+    Wheelspeeds_Groundspeed wheels = CST_GetWheelspeeds();
 
     if (carspeed < 2.2) haspassedspeed = 0;
     if (meterspsecondtomph(carspeed) > MINIMUM_BRAKE_SPEED_MPH && !haspassedspeed) {

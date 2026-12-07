@@ -5,7 +5,7 @@
 #include <math.h>
 #include "raylib.h"
 #include "can_interface.h"
-#include "v68-vsw-definitions/legacyCanDefinitions.h"
+#include "v68-vsw-definitions/outputs/canDefinitions.h"
 
 static int battery = 99;
 static int vcu_state = 0;
@@ -38,6 +38,9 @@ void mc_error_handler(struct can_frame);
 void bms_error_handler(struct can_frame);
 void battery_handler(struct can_frame);
 void time_cmd_handler(struct can_frame);
+void vcu_wheelspeed_handler(struct can_frame frame);
+void vcu_ctrl_handler(struct can_frame frame);
+void vcu_estimator_handler(struct can_frame frame);
 void lap(uint16_t);
 
 void vcu_wheelspeed_handler(struct can_frame frame) {
@@ -52,61 +55,61 @@ void vcu_wheelspeed_handler(struct can_frame frame) {
 }
 
 void vcu_estimator_handler(struct can_frame frame) {
-    uint16_t ctrl[4];
-    memcpy(&ctrl, &frame.data, 8);
-    accelX = (double)ctrl[0] * pow(2, -12);
-    accelY = (double)ctrl[1] * pow(2, -12);
-    speed = (double)ctrl[2] * 0.01;
+    CAN_VCUInternalEstimators est;
+    memcpy(&est, &frame.data, 8);
+
+    accelX = (double)est.EstAx * pow(2, -12);
+    accelY = (double)est.EstAy * pow(2, -12);
+    speed = (double)est.EstVx * 0.01;
 }
 
 void vcu_ctrl_handler(struct can_frame frame) {
-    uint16_t ctrl[4];
+    CAN_VCUCtrlVec ctrl;
     memcpy(&ctrl, &frame.data, 8);
-    vcu_flags = ctrl[0];
+    vcu_flags = ctrl.CtrlFlags;
 }
 
 void vcu_state_handler(struct can_frame frame) {
-    VCU_VCUState state;
+    CAN_VCUVCUState state;
     memcpy(&state, &frame.data, sizeof(state));
-    vcu_state = state.state;
-    plaus_latch = state.pLatch;
+    vcu_state = state.State;
+    plaus_latch = state.PlausabilityLatch;
     vcu_timeout_start = GetTime();
 }
 
 void mc_error_handler(struct can_frame frame) {
-    MC_FaultCodes faults;
+    uint64_t faults;
     memcpy(&faults, &frame.data, sizeof(faults));
-    mc_errors = (uint64_t)faults.postErrors + ((uint64_t)faults.runtimeErrors << 32);
-    printf("%lx\n", mc_errors);
+    mc_errors = faults;
 }
 
 void bms_error_handler(struct can_frame frame) {
-    BMS_FaultsAndStatus faults;
+    CAN_BMSFaultsAndStatus faults;
     memcpy(&faults, &frame.data, sizeof(faults));
-    bms_errors = (uint64_t)faults.DCT_status1 + ((uint64_t)faults.DCT_status2 << 16);
+    bms_errors = (uint64_t)faults.DTCStatus1 + ((uint64_t)faults.DTCStatus2 << 16);
 }
 
 void battery_handler(struct can_frame frame) {
     battery = frame.data[0] >> 1;
 }
 
-void lap (uint16_t end_time) {
+void lap(uint16_t end_time) {
     lapTiming.last_delta = end_time - lapTiming.bestlap;
     lapTiming.delta_disp_timer = 60;
 }
 
 void time_cmd_handler(struct can_frame frame) {
-    DASH_TimeCommand dc;
+    CAN_DLDashCommand dc;
     memcpy(&dc, &frame.data, sizeof(dc));
 
     double os_time = GetTime();
-    double can_time = (0.01f * dc.current_time);
+    double can_time = (0.01f * dc.TimingCurrentTime);
     
-    lapTiming.pred_delta = 0.01f * dc.pred_delta;
+    lapTiming.pred_delta = 0.01f * dc.TimingPredictedDelta;
             
     if (frame.can_dlc == 8) {
-        lapTiming.bestlap = 0.01f * dc.best_lap_time;
-        lap(0.01f * dc.last_lap_time);
+        lapTiming.bestlap = 0.01f * dc.TimingBestLapTime;
+        lap(0.01f * dc.TimingLastLapTime);
     }
     
     lapTiming.lapstarttime = os_time - can_time;
@@ -116,14 +119,14 @@ void time_cmd_handler(struct can_frame frame) {
 void CST_Setup(double flstarttime) {
     lapTiming.lapstarttime = flstarttime;
 
-    register_message(VCU_CANID_VCU_STATE, vcu_state_handler);
-    register_message(VCU_CANID_CTRL_VEC, vcu_ctrl_handler);
-    register_message(256, vcu_wheelspeed_handler);
-    register_message(261, vcu_estimator_handler);
-    register_message(MC_CANID_FAULTCODES, mc_error_handler);
-    register_message(0x203, bms_error_handler);
-    register_message(0x205, battery_handler);
-    register_message(DL_CANID_DASH_COMMAND, time_cmd_handler);
+    register_message(CANID_VCU_VCUSTATE, vcu_state_handler);
+    register_message(CANID_VCU_CTRL_VEC, vcu_ctrl_handler);
+    register_message(CANID_VCU_WHEELSPEEDRAW, vcu_wheelspeed_handler);
+    register_message(CANID_VCU_INTERNALESTIMATORS, vcu_estimator_handler);
+    register_message(CANID_INV_FAULT_CODES, mc_error_handler);
+    register_message(CANID_BMS_FAULTS_AND_STATUS, bms_error_handler);
+    register_message(CANID_BMS_INFERRED_VALUES, battery_handler);
+    register_message(CANID_DL_DASHCOMMAND, time_cmd_handler);
 }
 
 void CST_Update() {
