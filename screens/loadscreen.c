@@ -16,13 +16,13 @@ int has_loaded_model;
 Model car_model;
 
 const Vector3 pos_offscreen = { 10.0f, 15.0f, 0.0f };
-const Vector3 pos_right     = { 10.0f, -0.5f, 0.0f };
-const Vector3 pos_left      = { -10.0f,-0.5f, 0.0f };
+const Vector3 pos_right     = { 10.5f, -0.5f, 0.0f };
+const Vector3 pos_left      = { -10.5f,-0.5f, 0.0f };
 const Vector3 pos_offscreen2 = { 30.0f,-0.5f, 0.0f };
 
 float rot_angle = 0.0f;
 const float rot_speed = 180.0f;
-const float car_scale = 1.8f;
+const float car_scale = 1.7f;
 
 extern int current_screen;
 
@@ -49,6 +49,7 @@ float easeInQuart(float x) {
 }
 
 Texture2D splash = {};
+Texture2D splashbg = {};
 
 void DrawLoadingText() {
     int stage = LoadingStage();
@@ -63,16 +64,13 @@ void DrawLoadingText() {
 }
 
 void DrawLoadingScreen() {
-    Color bg = (Color){200, 195, 190, 255};
-    float end_anim_val = easeInQuart(Clamp(1.0f - load_end_anim, 0.0f, 1.0f));
-    DrawRectangle(end_anim_val * 1500, 0,  GetScreenWidth() * (1.0f - end_anim_val), GetScreenHeight(), bg);
-
-    rot_angle += rot_speed * GetFrameTime();
-    if (rot_angle > 360) rot_angle -= 360;
+    const Color bg1 = (Color){200, 195, 190, 255};
+    const Color bg2 = (Color){25, 25, 25, 255};
 
     if (!has_loaded_model) {
         car_model = LoadModel("model/car.obj");
         splash = LoadTexture("model/splash.png");
+        splashbg = LoadTexture("model/carbg.png");
         for (int i = 0; i < car_model.materialCount; i++) {
             car_model.materials[i].shader = shader;
         }
@@ -80,34 +78,49 @@ void DrawLoadingScreen() {
         beginning_anim += GetFrameTime();
     }
 
+    float mix_val = beginning_anim + ((load_end_anim > 1.01f) ? 0.0f : (1.0f - load_end_anim));
+    mix_val = pow(mix_val, 16);
+    Color bg = ColorLerp(bg2, bg1, Clamp(mix_val, 0.0f, 1.0f));
+
+    float end_anim_val = easeInQuart(Clamp(1.0f - load_end_anim, 0.0f, 1.0f));
+    DrawRectangle(end_anim_val * 1500, 0,  GetScreenWidth() * (1.0f - end_anim_val), GetScreenHeight(), bg);
+
+
+    rot_angle += rot_speed * GetFrameTime();
+    if (rot_angle > 360) rot_angle -= 360;
+
+
     if (beginning_anim > 1.0f) {
         position = Vector3Lerp(pos_offscreen, pos_right, easeOutElastic(2.0f - beginning_anim));
         beginning_anim -= GetFrameTime() * 2.0f;
     } else if (beginning_anim > 0.0f) {
         position = Vector3Lerp(pos_left, pos_right, easeInOutQuart(beginning_anim));
-        beginning_anim -= GetFrameTime();
+        beginning_anim -= GetFrameTime() * 1.4f;
     } else {
         position = Vector3Lerp(pos_left, pos_offscreen2, easeInQuart(Clamp(1.0f - load_end_anim, 0.0f, 1.0f)));
     }
 
-    const Vector3 car_scale_3 = (Vector3){ car_scale, car_scale, car_scale };
+    float begin_anim_val = easeInOutQuart(Clamp(beginning_anim, 0.0f, 1.0f));
 
-    if (load_end_anim > 0.15f) {
+    if (load_end_anim > 0.15f && begin_anim_val < 0.9f) {
         Vector2 pos = {end_anim_val * 1500, 0};
+        float anim_val = load_end_anim < 1.3f ? begin_anim_val : 1.0f - end_anim_val;
         Rectangle cutout = {end_anim_val * 1500, 0, (1.0f - end_anim_val) * 1500, GetScreenHeight()};
         DrawTextureRec(splash, cutout, pos, WHITE);
-        DrawLoadingText();
+        if (load_end_anim > 0.24f)
+            DrawLoadingText();
     }
 
-    if (load_end_anim > 1.0f) {
-        DrawRectangle(500, 0, easeInOutQuart(Clamp(beginning_anim, 0.0f, 1.0f)) * 900, GetScreenHeight(), bg);
-    } else if (load_end_anim > 0.0f) {
-        DrawRectangle(end_anim_val * 1500, 0, 500, GetScreenHeight(), bg);
-        load_end_anim -= GetFrameTime() * 1.0f;
-    } else {
-        current_screen = 0;
-    }
+    Vector2 carpos_2d = GetWorldToScreen(position, camera);
+    float bgwidth = (begin_anim_val * GetScreenWidth() * 0.55f) + (GetScreenWidth() * 0.45f);
+    Rectangle carsplash_rect = {splashbg.width - bgwidth, 0, bgwidth, GetScreenHeight()};
+    Vector2 screen_left = {carpos_2d.x + (GetScreenWidth() * 0.2f) - bgwidth, 0};
+    DrawTextureRec(splashbg, carsplash_rect, screen_left, WHITE);
+   
+    if (load_end_anim <= 1.0f)
+        load_end_anim -= 0.1f * GetFrameTime();
 
+    const Vector3 car_scale_3 = (Vector3){ car_scale, car_scale, car_scale };
     BeginMode3D(camera);
         DrawModelEx(car_model, position, rot_vec, rot_angle, car_scale_3, WHITE);
     EndMode3D();
