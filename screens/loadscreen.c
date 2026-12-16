@@ -112,13 +112,13 @@ void DrawLoadingScreen() {
     }
 
     Vector2 carpos_2d = GetWorldToScreen(position, camera);
-    float bgwidth = (begin_anim_val * GetScreenWidth() * 0.55f) + (GetScreenWidth() * 0.45f);
+    float bgwidth = (begin_anim_val * GetScreenWidth() * 0.55f) + (GetScreenWidth() * 0.50f);
     Rectangle carsplash_rect = {splashbg.width - bgwidth, 0, bgwidth, GetScreenHeight()};
     Vector2 screen_left = {carpos_2d.x + (GetScreenWidth() * 0.2f) - bgwidth, 0};
     DrawTextureRec(splashbg, carsplash_rect, screen_left, WHITE);
    
     if (load_end_anim <= 1.0f)
-        load_end_anim -= 0.1f * GetFrameTime();
+        load_end_anim -= 1.0f * GetFrameTime();
 
     const Vector3 car_scale_3 = (Vector3){ car_scale, car_scale, car_scale };
     BeginMode3D(camera);
