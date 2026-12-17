@@ -84,11 +84,15 @@ void main()
             if (curDepth - bias > sampleDepth) shadowCounter++;
         }
     }
+
+    if (colDiffuse.x == 1.0 && colDiffuse.y == 0.0) {
+        outcol = mix(vec4(0.7843, 0.7647, 0.745, 1.0), vec4(0, 0, 0, 1), float(shadowCounter)/float(numSamples));
+        return;
+    }
     finalColor = mix(finalColor, vec4(0, 0, 0, 1), float(shadowCounter)/float(numSamples));
 
     // Add ambient lighting whether in shadow or not
     finalColor += texelColor*(ambient/10.0)*colDiffuse;
-    
     const float gamma = 1.2;
     vec3 mapped = jodieTonemap(vec3(finalColor) * exposure);
     // gamma correction 

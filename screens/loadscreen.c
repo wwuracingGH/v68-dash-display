@@ -14,7 +14,7 @@ Vector3 position = { -10.0f, 0.0f, 0.0f };
 Vector3 rot_vec = { 0.0f, 1.0f, 0.0f };
 
 int has_loaded_model;
-Model car_model;
+Model car_model, plane_model;
 
 const Vector3 pos_offscreen = { 10.0f, 15.0f, 0.0f };
 const Vector3 pos_right     = { 10.5f, -0.5f, 0.0f };
@@ -77,6 +77,9 @@ void DrawLoadingScreen() {
         }
         has_loaded_model = 1;
         beginning_anim += GetFrameTime();
+
+        plane_model = LoadModel("model/plane.obj");
+        plane_model.materials[0].shader = shader;
     }
 
     float mix_val = beginning_anim + ((load_end_anim > 1.01f) ? 0.0f : (1.0f - load_end_anim));
@@ -127,6 +130,7 @@ void DrawLoadingScreen() {
 }
 
 void Draw3dCarScene() {
+    DrawModel(plane_model, Vector3Add(position, (Vector3){-0.5, 0, 0}), 1.4f, WHITE);
     DrawModelEx(car_model, position, rot_vec, rot_angle, (Vector3){ car_scale, car_scale, car_scale }, WHITE);
 }
 

@@ -97,7 +97,7 @@ int main(void) {
 
     shadowLoc = GetShaderLocation(shader, "shadowMap");
     lightvppos = GetShaderLocation(shader, "lightVP");
-    Vector3 lightDir = Vector3Normalize((Vector3){ 1, -1, -3 });
+    Vector3 lightDir = Vector3Normalize((Vector3){ -1, -2, -4 });
     Color lightColor = WHITE;
     Vector4 lightColorNormalized = ColorNormalize(lightColor);
     int lightDirLoc = GetShaderLocation(shader, "lightDir");
@@ -119,7 +119,7 @@ int main(void) {
     lightCamera.target = Vector3Zero();
     lightCamera.projection = CAMERA_ORTHOGRAPHIC; // Use an orthographic projection for directional lights
     lightCamera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
-    lightCamera.fovy = 25.0f;
+    lightCamera.fovy = 35.0f;
 
     /* these fonts come with the raspberry pi */
     font = LoadFontEx("fonts/NimbusSans-Bold.otf", (int)(SCREEN_HEIGHT * 0.625), 0, 250);
