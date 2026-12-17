@@ -120,10 +120,13 @@ void DrawLoadingScreen() {
     if (load_end_anim <= 1.0f)
         load_end_anim -= 1.0f * GetFrameTime();
 
-    const Vector3 car_scale_3 = (Vector3){ car_scale, car_scale, car_scale };
     BeginMode3D(camera);
-        DrawModelEx(car_model, position, rot_vec, rot_angle, car_scale_3, WHITE);
+        Draw3dCarScene();
     EndMode3D();
+}
+
+void Draw3dCarScene() {
+    DrawModelEx(car_model, position, rot_vec, rot_angle, (Vector3){ car_scale, car_scale, car_scale }, WHITE);
 }
 
 void StartLoadingEndAnim(void) {

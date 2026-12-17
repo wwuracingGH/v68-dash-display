@@ -25,6 +25,7 @@ void DrawBrakeTestScreen(void);
 void StartLoadingEndAnim(void);
 int LoadingFinished(void);
 int LoadingAnimFinished(void);
+void Draw3dCarScene(void);
 
 #ifdef __cplusplus
 }

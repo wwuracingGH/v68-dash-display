@@ -1,59 +1,35 @@
-#version 100
+#version 300 es
 
-// Input vertex attributes
-attribute vec3 vertexPosition;
-attribute vec2 vertexTexCoord;
-attribute vec3 vertexNormal;
-attribute vec4 vertexColor;
+precision mediump float;
 
-// Input uniform values
+layout(location = 0) in vec3 i_pos;
+layout(location = 1) in vec2 i_tex_cords;
+layout(location = 2) in vec3 i_norm;
+layout(location = 3) in vec3 i_tang;
+
 uniform mat4 mvp;
 uniform mat4 matModel;
+uniform mat4 lightspace;
+uniform vec2 tex_offset;
 
-// Output vertex attributes (to fragment shader)
-varying vec3 fragPosition;
-varying vec2 fragTexCoord;
-varying vec4 fragColor;
-varying vec3 fragNormal;
+out vec2 tex_cords;
+out mat3 TBN;
+out vec3 frag_pos;
+out vec4 frag_pos_ls;
 
-// NOTE: Add your custom variables here
+void main(void) {
+    gl_Position = mvp * vec4(i_pos, 1.0);
 
-// https://github.com/glslify/glsl-inverse
-mat3 inverse(mat3 m)
-{
-  float a00 = m[0][0], a01 = m[0][1], a02 = m[0][2];
-  float a10 = m[1][0], a11 = m[1][1], a12 = m[1][2];
-  float a20 = m[2][0], a21 = m[2][1], a22 = m[2][2];
+    vec3 T = mat3(transpose(inverse(matModel))) * i_tang;
+    vec3 N = mat3(transpose(inverse(matModel))) * i_norm;
+    
+    T = normalize(T - dot(T, N) * N);
+    vec3 B = cross(N, T);
+    
+    TBN = mat3(T, B, N);
 
-  float b01 = a22*a11 - a12*a21;
-  float b11 = -a22*a10 + a12*a20;
-  float b21 = a21*a10 - a11*a20;
-
-  float det = a00*b01 + a01*b11 + a02*b21;
-
-  return mat3(b01, (-a22*a01 + a02*a21), (a12*a01 - a02*a11),
-              b11, (a22*a00 - a02*a20), (-a12*a00 + a02*a10),
-              b21, (-a21*a00 + a01*a20), (a11*a00 - a01*a10))/det;
-}
-
-// https://github.com/glslify/glsl-transpose
-mat3 transpose(mat3 m)
-{
-  return mat3(m[0][0], m[1][0], m[2][0],
-              m[0][1], m[1][1], m[2][1],
-              m[0][2], m[1][2], m[2][2]);
-}
-
-void main()
-{
-    // Send vertex attributes to fragment shader
-    fragPosition = vec3(matModel*vec4(vertexPosition, 1.0));
-    fragTexCoord = vertexTexCoord;
-    fragColor = vertexColor;
-
-    mat3 normalMatrix = transpose(inverse(mat3(matModel)));
-    fragNormal = normalize(normalMatrix*vertexNormal);
-
-    // Calculate final vertex position
-    gl_Position = mvp*vec4(vertexPosition, 1.0);
+    frag_pos = vec3(matModel * vec4(i_pos, 1.0));
+    frag_pos_ls = lightspace * vec4(frag_pos, 1.0);
+    
+    tex_cords = i_tex_cords + tex_offset;
 }
