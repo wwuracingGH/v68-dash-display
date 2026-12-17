@@ -13,8 +13,6 @@
 #define RLIGHTS_IMPLEMENTATION
 #include "../examples/shaders/rlights.h"
 
-#define GLSL_VERSION            330
-
 #define NUM_SCREENS 2
 
 Font font = { 0 };
@@ -67,7 +65,7 @@ static RenderTexture2D LoadShadowmapRenderTexture(int width, int height)
     return target;
 }
 
-#define SHADOWMAP_RESOLUTION 1024
+#define SHADOWMAP_RESOLUTION 2048
 RenderTexture2D shadowMap;
 Camera3D lightCamera = { 0 };
 int shadowLoc, lightvppos;

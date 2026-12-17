@@ -1,4 +1,6 @@
-#version 330
+#version 300 es
+
+precision mediump float;
 
 // This shader is based on the basic lighting shader
 // This only supports one light, which is directional, and it (of course) supports shadows
@@ -35,7 +37,7 @@ vec3 jodieTonemap(vec3 c){
     return mix(c / (l + 1.0), tc, tc);
 }
 
-const float exposure = 1.8f;
+const float exposure = 2.2f;
 
 void main()
 {
@@ -93,7 +95,7 @@ void main()
 
     // Add ambient lighting whether in shadow or not
     finalColor += texelColor*(ambient/10.0)*colDiffuse;
-    const float gamma = 1.2;
+    const float gamma = 1.3;
     vec3 mapped = jodieTonemap(vec3(finalColor) * exposure);
     // gamma correction 
     mapped = pow(mapped, vec3(1.0 / gamma));
