@@ -71,7 +71,7 @@ Camera3D lightCamera = { 0 };
 int shadowLoc, lightvppos;
 
 int main(void) {
-    SetTraceLogLevel(LOG_ALL);  // Disables all raylib console logs
+    SetTraceLogLevel(LOG_NONE);  // Disables all raylib console logs
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(screenWidth, screenHeight, "v68-dash-display");
 
