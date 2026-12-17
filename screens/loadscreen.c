@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include "raylib.h"
 #include "raymath.h"
+#include "rlgl.h"
 #include "loader.h"
 
 #include "screens/common.h"

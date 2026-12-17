@@ -13,11 +13,7 @@
 #define RLIGHTS_IMPLEMENTATION
 #include "../examples/shaders/rlights.h"
 
-#if defined(PLATFORM_DESKTOP)
-    #define GLSL_VERSION            330
-#else   // PLATFORM_ANDROID, PLATFORM_WEB
-    #define GLSL_VERSION            100
-#endif
+#define GLSL_VERSION            330
 
 #define NUM_SCREENS 2
 
@@ -77,40 +73,49 @@ Camera3D lightCamera = { 0 };
 int shadowLoc, lightvppos;
 
 int main(void) {
-    // SetTraceLogLevel(LOG_NONE);  // Disables all raylib console logs
+    SetTraceLogLevel(LOG_ALL);  // Disables all raylib console logs
     SetConfigFlags(FLAG_MSAA_4X_HINT);
     InitWindow(screenWidth, screenHeight, "v68-dash-display");
 
+    rlSetClipPlanes(4.0f, 40.0f);
     camera.position = (Vector3){ 0.0f, 4.0f, 10.0f };    // Camera position
     camera.target = (Vector3){ 0.0f, 1.0f, 0.0f };       // Camera looking at point
     camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };           // Camera up vector (rotation towards target)
     camera.fovy = 12.5f;                                 // Camera field-of-view Y
     camera.projection = CAMERA_ORTHOGRAPHIC;             // Camera mode type
 
-    shader = LoadShader("./model/lighting.vs", "./model/lighting.fs");
+    shader = LoadShader("./model/shadowmap.vs", "./model/shadowmap.fs");
     // Get some required shader locations
+    shader.locs[SHADER_LOC_VERTEX_POSITION] = 0;
+    shader.locs[SHADER_LOC_VERTEX_TEXCOORD01] = 1;
+    shader.locs[SHADER_LOC_VERTEX_NORMAL] = 2;
+    shader.locs[SHADER_LOC_VERTEX_TANGENT] = 3;
+
     shader.locs[SHADER_LOC_VECTOR_VIEW] = GetShaderLocation(shader, "viewPos");
     shader.locs[SHADER_LOC_COLOR_DIFFUSE] = GetShaderLocation(shader, "colDiffuse");
-    shader.locs[SHADER_LOC_VERTEX_TANGENT] = 3;
-    shader.locs[SHADER_LOC_MAP_METALNESS] = GetShaderLocation(shader, "metallic");
-    shader.locs[SHADER_LOC_MAP_ROUGHNESS] = GetShaderLocation(shader, "roughness");
-    shadowLoc = GetShaderLocation(shader, "shadow_tex");
-    lightvppos = GetShaderLocation(shader, "lightspace");
+    shader.locs[SHADER_LOC_MAP_DIFFUSE] = GetShaderLocation(shader, "texture0");
 
-    printf("shader loc: %d\n", shader.locs[SHADER_LOC_COLOR_DIFFUSE]);
-    Light mainlight = CreateLight(LIGHT_DIRECTIONAL, (Vector3){ 2, 1, 1 }, Vector3Zero(), WHITE, shader);
-    mainlight.enabled = 1;
-    UpdateLightValues(shader, mainlight);
+    shadowLoc = GetShaderLocation(shader, "shadowMap");
+    lightvppos = GetShaderLocation(shader, "lightVP");
+    Vector3 lightDir = Vector3Normalize((Vector3){ 1, -1, -3 });
+    Color lightColor = WHITE;
+    Vector4 lightColorNormalized = ColorNormalize(lightColor);
+    int lightDirLoc = GetShaderLocation(shader, "lightDir");
+    int lightColLoc = GetShaderLocation(shader, "lightColor");
+    SetShaderValue(shader, lightDirLoc, &lightDir, SHADER_UNIFORM_VEC3);
+    SetShaderValue(shader, lightColLoc, &lightColorNormalized, SHADER_UNIFORM_VEC4);
 
     shadowMap = LoadShadowmapRenderTexture(SHADOWMAP_RESOLUTION, SHADOWMAP_RESOLUTION);
 
     // Ambient light level (some basic lighting)
     int ambientLoc = GetShaderLocation(shader, "ambient");
-    SetShaderValue(shader, ambientLoc, (float[4]){ 0.3f, 0.3f, 0.3f, 1.0f }, SHADER_UNIFORM_VEC4);
+    SetShaderValue(shader, ambientLoc, (float[4]){ 0.13f, 0.13f, 0.13f, 1.0f }, SHADER_UNIFORM_VEC4);
+    int shadowMapResolution = SHADOWMAP_RESOLUTION;
+    SetShaderValue(shader, GetShaderLocation(shader, "shadowMapResolution"), &shadowMapResolution, SHADER_UNIFORM_INT);
 
     LoadingStart();
 
-    lightCamera.position = Vector3Scale(Vector3Subtract(mainlight.position, mainlight.target), -15.0f);
+    lightCamera.position = Vector3Scale(lightDir, -15.0f);
     lightCamera.target = Vector3Zero();
     lightCamera.projection = CAMERA_ORTHOGRAPHIC; // Use an orthographic projection for directional lights
     lightCamera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
@@ -178,6 +183,7 @@ static void UpdateDrawFrame(void) {
 
     BeginDrawing();
         ClearBackground(BLACK);
+
         if (LoadingFinished())
             screendrawfunc[current_screen]();
         if (!LoadingAnimFinished()) {
