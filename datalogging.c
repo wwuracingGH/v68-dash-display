@@ -7,6 +7,7 @@
 #include <pthread.h>
 #include <signal.h>
 #include <unistd.h>
+#include <string.h>
 
 #include "datalogging.h"
 #include "CanStorage.h"
@@ -31,12 +32,12 @@ size_t fbufwrite(const void *__restrict__ __ptr, size_t __size, size_t __n) {
         int end = file_append_head + total_size;
         end %= FILEBUFSIZE;
 
-        int j = 0;
-        char* src = (char*)__ptr;
-        
-        for (int i = file_append_head; i < end; i = (i + 1) % FILEBUFSIZE) {
-                filebuffer[i] = src[j];
-                j++;
+        if (end > file_append_head) {
+                memcpy(filebuffer + file_append_head, __ptr, total_size);
+        } else {
+                int first_write = total_size - end;
+                memcpy(filebuffer + file_append_head, __ptr, first_write);
+                memcpy(filebuffer, (char*)__ptr + first_write, end);
         }
 
         file_append_head = end;

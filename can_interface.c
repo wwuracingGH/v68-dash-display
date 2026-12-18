@@ -64,12 +64,7 @@ uint64_t readtime;
 struct can_frame* GetCANMsg() {
         int nbytes = read(scan, &readframe, sizeof(struct can_frame));
         
-        if (nbytes == 0) return NULL;
-        
-        if (nbytes < 0) {
-                perror("can raw socket read");
-                return NULL;
-        }
+        if (nbytes <= 0) return NULL;
         
         if ((uint64_t)nbytes < sizeof(struct can_frame)) {
                 fprintf(stderr, "read: incomplete CAN frame\n");
