@@ -9,6 +9,9 @@
 #include "loader.h"
 #include "datalogging.h"
 
+#include <stdio.h>
+
+#define SUPPORT_SSH_KEYBOARD_RPI 0
 #define RLIGHTS_IMPLEMENTATION
 #include "../examples/shaders/rlights.h"
 
@@ -149,7 +152,7 @@ static void UpdateDrawFrame(void) {
     float cameraPos[3] = { camera.position.x, camera.position.y, camera.position.z };
     SetShaderValue(shader, shader.locs[SHADER_LOC_VECTOR_VIEW], cameraPos, SHADER_UNIFORM_VEC3);
 
-    if (!LoadingAnimFinished()) {
+    if (LoadingAnimFinished()) {
         if (IsKeyDown(KEY_RIGHT)) current_screen++;
 
         if (current_screen == -1) current_screen = NUM_SCREENS - 1;
@@ -173,8 +176,9 @@ static void UpdateDrawFrame(void) {
     BeginDrawing();
         ClearBackground(BLACK);
 
-        if (LoadingFinished())
+        if (LoadingFinished()) {
             screendrawfunc[current_screen]();
+        }
         if (!LoadingAnimFinished()) {
             SetShaderValueMatrix(shader, lightvppos, lightViewProj);
             rlEnableShader(shader.id);
@@ -185,5 +189,5 @@ static void UpdateDrawFrame(void) {
 
             DrawLoadingScreen();
         }
-    EndDrawing();
+    EndDrawing(); /* this should be where events are polled (?)*/
 }

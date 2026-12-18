@@ -64,9 +64,64 @@ void DrawLoadingText() {
     }
 }
 
+float secret_timer = 0.0f;
+
+void secret_input() {
+    int key = KEY_DOWN;
+    if (IsKeyPressed(key)) {
+        if (secret_timer > 0.0f) secret_timer = 0.0f;
+    } else if (IsKeyDown(key)) {
+        secret_timer += GetFrameTime();
+        secret_timer = Clamp(secret_timer, 0.0f, 1.0f);
+    } else if (IsKeyUp(key)) {
+        if (secret_timer < 1.0f) secret_timer = 0.0f;
+    }
+}
+
+void Draw7Seg(int x, int y, int width, int height, int thickness, int segs) {
+    int xw = x + width;
+    int yh = y + height;
+    int hh = (int)(height / 2.0f);
+    int t = (thickness / 2) - 1;
+    Rectangle a = {     x + 1,  y - t, width - 2, t * 2};
+    Rectangle b = {xw - t,      y + 1,     t * 2, hh - 2};
+    Rectangle c = {xw - t, y + hh + 1,     t * 2, hh - 2};
+    Rectangle d = {     x + 1, yh - t, width - 2, t * 2};
+    Rectangle e = { x - t, y + hh + 1,     t * 2, hh - 2};
+    Rectangle f = { x - t,      y + 1,     t * 2, hh - 2};
+    Rectangle g = {     x + 1, y + hh - t, width - 2, t * 2};
+
+    DrawRectangleRounded(a, t, 1, (segs & (1 << 0)) ? WHITE : BLACK);
+    DrawRectangleRounded(b, t, 1, (segs & (1 << 1)) ? WHITE : BLACK);
+    DrawRectangleRounded(c, t, 1, (segs & (1 << 2)) ? WHITE : BLACK);
+    DrawRectangleRounded(d, t, 1, (segs & (1 << 3)) ? WHITE : BLACK);
+    DrawRectangleRounded(e, t, 1, (segs & (1 << 4)) ? WHITE : BLACK);
+    DrawRectangleRounded(f, t, 1, (segs & (1 << 5)) ? WHITE : BLACK);
+    DrawRectangleRounded(g, t, 1, (segs & (1 << 6)) ? WHITE : BLACK);
+}
+
+void DrawSecret() {
+    DrawRectangle(GetScreenWidth() * 0.375f, 0, GetScreenWidth() * 0.625f, GetScreenHeight(), (Color){25, 25, 25, 255});
+    int starts[4] = { 0 };
+    for (int i = 0; i < 4; i++) starts[i] = GetScreenWidth() * (0.5 + (0.1 * i));
+    int y0      = (int)(GetScreenHeight() * 0.15f);
+    int y1      = (int)(GetScreenHeight() * 0.55f);
+    int width   = (int)(GetScreenHeight() * 0.18f);
+    int height  = (int)(GetScreenHeight() * 0.3f);
+    Draw7Seg(starts[0], y0, width, height, 20, 0b1111111);
+    Draw7Seg(starts[1], y0, width, height, 20, 0b0111111);
+    Draw7Seg(starts[2], y0, width, height, 20, 0b0111111);
+    Draw7Seg(starts[3], y0, width, height, 20, 0b1111111);
+    Draw7Seg(starts[0], y1, width, height, 20, 0b0111000);
+    Draw7Seg(starts[1], y1, width, height, 20, 0b0111111);
+    Draw7Seg(starts[2], y1, width, height, 20, 0b0111000);
+    Draw7Seg(starts[3], y1, width, height, 20, 0b0000000);
+}
+
 void DrawLoadingScreen() {
     const Color bg1 = (Color){200, 195, 190, 255};
     const Color bg2 = (Color){25, 25, 25, 255};
+    secret_input();
 
     if (!has_loaded_model) {
         car_model = LoadModel("model/car.obj");
@@ -123,6 +178,10 @@ void DrawLoadingScreen() {
    
     if (load_end_anim <= 1.0f)
         load_end_anim -= 1.0f * GetFrameTime();
+
+    if (secret_timer >= 1.0f && load_end_anim > 0.9f) {
+        DrawSecret();
+    }
 
     BeginMode3D(camera);
         Draw3dCarScene();
