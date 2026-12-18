@@ -7,8 +7,7 @@
 #include "screens.h"
 #include "car_state.h"
 #include "loader.h"
-
-#include "stdio.h"
+#include "datalogging.h"
 
 #define RLIGHTS_IMPLEMENTATION
 #include "../examples/shaders/rlights.h"
@@ -28,15 +27,11 @@ static const int screenHeight   = SCREEN_HEIGHT;
 int current_screen = 0;
 void (*screendrawfunc[])() = {DrawDefaultScreen, DrawBrakeTestScreen};
 
-
-// Load render texture for shadowmap projection
-// NOTE: Load framebuffer with only a texture depth attachment,
-// no color attachment required for shadowmap
 static RenderTexture2D LoadShadowmapRenderTexture(int width, int height)
 {
     RenderTexture2D target = { 0 };
 
-    target.id = rlLoadFramebuffer(); // Load an empty framebuffer
+    target.id = rlLoadFramebuffer();
     target.texture.width = width;
     target.texture.height = height;
 
@@ -44,18 +39,14 @@ static RenderTexture2D LoadShadowmapRenderTexture(int width, int height)
     {
         rlEnableFramebuffer(target.id);
 
-        // Create depth texture
-        // NOTE: No need a color texture attachment for the shadowmap
         target.depth.id = rlLoadTextureDepth(width, height, false);
         target.depth.width = width;
         target.depth.height = height;
-        target.depth.format = 19; // DEPTH_COMPONENT_24BIT?
+        target.depth.format = 19;
         target.depth.mipmaps = 1;
 
-        // Attach depth texture to FBO
         rlFramebufferAttach(target.id, target.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0);
 
-        // Check if fbo is complete with attachments (valid)
         if (rlFramebufferComplete(target.id)) TRACELOG(LOG_INFO, "FBO: [ID %i] Framebuffer object created successfully", target.id);
 
         rlDisableFramebuffer();
@@ -132,7 +123,6 @@ int main(void) {
     LoadingCleanup();
 
     while (!WindowShouldClose()) {
-
         UpdateDrawFrame();
     }
 
@@ -154,6 +144,7 @@ int textureActiveSlot = 10;
 // Update and draw game frame
 static void UpdateDrawFrame(void) {
     CST_Update(); /* update carstate timers */
+    flush_stored_frames(); /* write frames to file */
 
     float cameraPos[3] = { camera.position.x, camera.position.y, camera.position.z };
     SetShaderValue(shader, shader.locs[SHADER_LOC_VECTOR_VIEW], cameraPos, SHADER_UNIFORM_VEC3);

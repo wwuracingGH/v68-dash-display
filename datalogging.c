@@ -16,6 +16,31 @@
 const char* blacklist_fp = "v68-vsw-definitions/dataloggingblacklist.txt";
 hashSet_t blacklist;
 FILE* output = NULL;
+int output_fd = 0;
+
+#define FILEBUFSIZE (1024 * 32)
+
+char filebuffer[FILEBUFSIZE];
+int file_append_head = 0;
+int file_write_head = 0;
+
+sigset_t ioblocked;
+
+size_t fbufwrite(const void *__restrict__ __ptr, size_t __size, size_t __n) {
+        int total_size = __size * __n;
+        int end = file_append_head + total_size;
+        end %= FILEBUFSIZE;
+
+        int j = 0;
+        char* src = (char*)__ptr;
+        
+        for (int i = file_append_head; i < end; i = (i + 1) % FILEBUFSIZE) {
+                filebuffer[i] = src[j];
+                j++;
+        }
+
+        file_append_head = end;
+}
 
 void store_frame(struct can_frame msg, uint64_t timestamp) {
         if (hashSet_get(&blacklist, (int)msg.can_id) || !output)
@@ -23,7 +48,7 @@ void store_frame(struct can_frame msg, uint64_t timestamp) {
         int busnum = 0;
         int dlc = msg.can_dlc & 0xF;
         int extra_bytes = 8 - msg.len;
-        printf("eb: %d, dlc: %d\n", extra_bytes, dlc);
+
         if ((uint32_t)msg.can_id & 0x1FFFF800) {
                 CST_CANExtID_t canstorage = {
                         CST_HEADER_START_PAT |
@@ -43,10 +68,10 @@ void store_frame(struct can_frame msg, uint64_t timestamp) {
                                 msg.data[7], 
                         },
                 };
-                fwrite(&canstorage, sizeof(CST_CANExtID_t) - extra_bytes, 1, output);
+                fbufwrite(&canstorage, sizeof(CST_CANExtID_t) - extra_bytes, 1);
 
                 uint16_t crc = crc16dnp_byte(0, &canstorage, sizeof(CST_CANExtID_t) - extra_bytes);
-                fwrite(&crc, sizeof(uint16_t), 1, output);
+                fbufwrite(&crc, sizeof(uint16_t), 1);
         } else {
                 CST_CANStdID_t canstorage = {
                         CST_HEADER_START_PAT |
@@ -66,10 +91,10 @@ void store_frame(struct can_frame msg, uint64_t timestamp) {
                                 msg.data[7], 
                         },
                 };
-                fwrite(&canstorage, sizeof(CST_CANStdID_t) - extra_bytes, 1, output);
+                fbufwrite(&canstorage, sizeof(CST_CANStdID_t) - extra_bytes, 1);
                 
                 uint16_t crc = crc16dnp_byte(0, &canstorage, sizeof(CST_CANStdID_t) - extra_bytes);
-                fwrite(&crc, sizeof(uint16_t), 1, output);
+                fbufwrite(&crc, sizeof(uint16_t), 1);
         }
 }
 
@@ -77,21 +102,24 @@ void store_frame(struct can_frame msg, uint64_t timestamp) {
  * Constructs the file blacklist
  */
 void construct_blacklist() {
-    hashSet_init(&blacklist);
-    FILE* bl = fopen(blacklist_fp, "r");
+        hashSet_init(&blacklist);
+        FILE* bl = fopen(blacklist_fp, "r");
 
-    if (bl == NULL) {
-        fprintf(stderr, "BLACKLIST FILE AT [%s] NOT FOUND!!!\n", blacklist_fp);
-        return;
-    }
+        if (bl == NULL) {
+                fprintf(stderr, "BLACKLIST FILE AT [%s] NOT FOUND!!!\n", blacklist_fp);
+                return;
+        }
 
-    char* line = NULL;
-    size_t linesize = 1024;
-    
-    while (getline(&line, &linesize, bl) != -1) {
-        if (line != NULL)
-            hashSet_put(&blacklist, (unsigned int)strtol(line, NULL, 0));
-    }
+        char* line = NULL;
+        size_t linesize = 1024;
+
+        while (getline(&line, &linesize, bl) != -1) {
+                if (line != NULL)
+                hashSet_put(&blacklist, (unsigned int)strtol(line, NULL, 0));
+        }
+
+        sigemptyset(&ioblocked);
+        sigaddset(&ioblocked, SIGIO);
 }
 
 void settimeandstartlogging(struct can_frame c) {
@@ -100,7 +128,6 @@ void settimeandstartlogging(struct can_frame c) {
 
         uint64_t recievedstamp = *(uint64_t*)c.data;
         printf("recieved timestamp of %lx\n", recievedstamp);
-
 
         struct timeval toset;
         toset.tv_sec = recievedstamp / 1000000;
@@ -120,9 +147,30 @@ void settimeandstartlogging(struct can_frame c) {
         
         printf("opening %s\n", filename);
         output = fopen(filename, "wb");
+        output_fd = fileno(output);
         if (!output) printf("FAILED TO OPEN FILE!\n");
+
 }
 
 int istimeset() {
         return output != NULL;
+}
+
+void flush_stored_frames(void) {
+        int len = 0;
+        if (file_append_head == file_write_head) {
+                return;
+        } if (file_append_head > file_write_head) {
+                len = file_append_head - file_write_head;
+        } else {
+                len = FILEBUFSIZE - file_write_head;
+        }
+
+        sigprocmask(SIG_BLOCK, &ioblocked, NULL);
+        write(output_fd, filebuffer + file_write_head, len);
+        file_write_head += len;
+        file_write_head %= FILEBUFSIZE;
+        sigprocmask(SIG_UNBLOCK, &ioblocked, NULL);
+
+        flush_stored_frames(); /* felt functional, might delete later. */
 }
